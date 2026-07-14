@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แดชบอร์ดผลสอบพนักงานฝ่ายผลิต | United Coil Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --maroon: #7A1C1C;
+    --maroon-dark: #591212;
+    --maroon-light: #FBEAEA;
+    --steel: #4A5560;
+    --steel-light: #EEF1F3;
+    --amber: #C97A1B;
+    --amber-light: #FBEEDC;
+    --green: #2F7A4D;
+    --green-light: #E7F3EC;
+    --bg: #F7F5F2;
+    --card-bg: #FFFFFF;
+    --text-primary: #211815;
+    --text-secondary: #6B6259;
+    --border: #E7E1D8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Sarabun', 'Noto Sans Thai', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.6;
+  }
+  header {
+    color: white;
+    padding: 2.25rem 1.5rem 3.5rem;
+    background: linear-gradient(180deg, rgba(89,18,18,0.92) 0%, rgba(122,28,28,0.94) 55%, rgba(74,85,96,0.96) 100%);
+  }
+  header .eyebrow {
+    font-size: 0.82rem;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+    margin-bottom: 0.35rem;
+  }
+  header h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+  }
+  header p {
+    margin-top: 0.4rem;
+    font-size: 0.92rem;
+    opacity: 0.9;
+    max-width: 640px;
+  }
+  main {
+    max-width: 1080px;
+    margin: -2.25rem auto 0;
+    padding: 0 1.5rem 3rem;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 8px 22px rgba(89,18,18,0.08);
+  }
+  .stat-card .label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+  .stat-card .value {
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--maroon);
+    margin-top: 0.25rem;
+  }
+  .stat-card .sub {
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    margin-top: 0.2rem;
+  }
+  .stat-card.threshold-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .stat-card.threshold-card input[type="range"] {
+    width: 100%;
+    margin-top: 0.5rem;
+    accent-color: var(--amber);
+  }
+  .section-label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--maroon);
+    margin: 2rem 0 1rem;
+    padding-left: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-label::before {
+    content: "";
+    width: 4px;
+    height: 16px;
+    background: var(--maroon);
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .filter-bar {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: center;
+    box-shadow: 0 8px 22px rgba(89,18,18,0.06);
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .filter-group .filter-title { font-size: 0.76rem; color: var(--text-secondary); font-weight: 500; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--steel-light);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .chip:hover { border-color: var(--maroon); color: var(--maroon); }
+  .chip.active { background: var(--maroon); color: white; border-color: var(--maroon); }
+  .search-input {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.5rem 0.85rem;
+    font-family: inherit;
+    font-size: 0.88rem;
+    min-width: 220px;
+    background: var(--bg);
+    color: var(--text-primary);
+  }
+  .search-input:focus { outline: none; border-color: var(--maroon); }
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+  .chart-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: 0 8px 22px rgba(89,18,18,0.06);
+  }
+  .chart-card h3 {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.85rem;
+  }
+  .strip-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: 0 8px 22px rgba(89,18,18,0.06);
+    margin-top: 1rem;
+  }
+  .strip-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+  .strip-row:last-child { margin-bottom: 0; }
+  .strip-line-label { width: 46px; font-size: 0.8rem; font-weight: 600; color: var(--steel); flex-shrink: 0; }
+  .strip-track { position: relative; flex: 1; height: 22px; background: var(--steel-light); border-radius: 6px; overflow: hidden; }
+  .strip-dot {
+    position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid white; box-shadow: 0 0 0 1px rgba(0,0,0,0.06);
+    transform: translateX(-50%);
+  }
+  .strip-count { width: 36px; text-align: right; font-size: 0.76rem; color: var(--text-secondary); flex-shrink: 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .table-wrap {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.5rem;
+    box-shadow: 0 8px 22px rgba(89,18,18,0.06);
+    overflow-x: auto;
+  }
+  th {
+    text-align: left;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+    padding: 0.7rem 0.75rem;
+    border-bottom: 2px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+  th:hover { color: var(--maroon); }
+  th .arrow { font-size: 0.7rem; margin-left: 0.2rem; opacity: 0.5; }
+  td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+  }
+  .badge.pass { background: var(--green-light); color: var(--green); }
+  .badge.fail { background: var(--maroon-light); color: var(--maroon); }
+  .line-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    background: var(--amber-light);
+    color: var(--amber);
+  }
+  .score-cell { font-weight: 600; }
+  .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 0.88rem; }
+  .result-count { font-size: 0.8rem; color: var(--text-secondary); padding: 0.5rem 0.75rem 0.25rem; }
+  footer {
+    text-align: center;
+    padding: 2rem 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+  }
+  @media (max-width: 480px) {
+    header h1 { font-size: 1.3rem; }
+    main { margin-top: -1.5rem; }
+  }
+</style>
+</head>
+<body>
+ 
+<header>
+  <div class="eyebrow">การประเมินผลประจำปี 2569 · ฝ่าย PRODUCTION</div>
+  <h1>แดชบอร์ดผลสอบพนักงานฝ่ายผลิต</h1>
+  <p>สรุปผลคะแนนสอบทุกไลน์ ตั้งแต่ 2565 ถึงปัจจุบัน — กรองตามไลน์และกะ เพื่อดูภาพรวมและรายชื่อผู้เข้าสอบ</p>
+</header>
+ 
+<main>
+ 
+  <div class="stat-grid" id="statGrid"></div>
+ 
+  <div class="section-label">ตัวกรอง</div>
+  <div class="filter-bar">
+    <div class="filter-group">
+      <div class="filter-title">ไลน์</div>
+      <div class="chip-row" id="lineChips"></div>
+    </div>
+    <div class="filter-group">
+      <div class="filter-title">กะ</div>
+      <div class="chip-row" id="shiftChips"></div>
+    </div>
+    <div class="filter-group" style="flex:1;">
+      <div class="filter-title">ค้นหาชื่อ / รหัสพนักงาน</div>
+      <input type="text" class="search-input" id="searchInput" placeholder="พิมพ์ชื่อหรือรหัสพนักงาน">
+    </div>
+  </div>
+ 
+  <div class="section-label">ภาพรวมคะแนน</div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>คะแนนเฉลี่ย (%) แยกตามไลน์</h3>
+      <div style="position:relative; height:220px;">
+        <canvas id="lineChart" role="img" aria-label="กราฟแท่งแสดงคะแนนเฉลี่ยร้อยละของแต่ละไลน์การผลิต"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3>คะแนนเฉลี่ย (%) แยกตามกะ</h3>
+      <div style="position:relative; height:220px;">
+        <canvas id="shiftChart" role="img" aria-label="กราฟแท่งแสดงคะแนนเฉลี่ยร้อยละของกะ A และกะ B"></canvas>
+      </div>
+    </div>
+    <div class="chart-card" style="grid-column: 1 / -1;">
+      <h3>การกระจายคะแนน (จำนวนคนต่อช่วงคะแนน)</h3>
+      <div style="position:relative; height:220px;">
+        <canvas id="histChart" role="img" aria-label="ฮิสโตแกรมแสดงจำนวนผู้เข้าสอบในแต่ละช่วงคะแนนร้อยละ"></canvas>
+      </div>
+    </div>
+  </div>
+ 
+  <div class="strip-card">
+    <h3 style="font-size:0.92rem; font-weight:600; margin-bottom:1rem;">กระจายคะแนนรายไลน์ (แต้มสีเขียว = ผ่านเกณฑ์ปัจจุบัน, สีแดง = ไม่ผ่าน)</h3>
+    <div id="stripPlot"></div>
+  </div>
+ 
+  <div class="section-label">รายชื่อผลสอบ</div>
+  <div class="table-wrap">
+    <div class="result-count" id="resultCount"></div>
+    <table>
+      <thead>
+        <tr>
+          <th data-key="date">วันที่ทำสอบ<span class="arrow"></span></th>
+          <th data-key="name">ชื่อ-สกุล<span class="arrow"></span></th>
+          <th data-key="id">รหัส<span class="arrow"></span></th>
+          <th data-key="line">ไลน์<span class="arrow"></span></th>
+          <th data-key="shift">กะ<span class="arrow"></span></th>
+          <th data-key="score">คะแนน<span class="arrow"></span></th>
+          <th data-key="pct">ร้อยละ<span class="arrow"></span></th>
+          <th data-key="status">สถานะ<span class="arrow"></span></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+ 
+  <footer>จัดทำโดยฝ่ายทรัพยากรบุคคล · สรุปจากไฟล์คะแนนสอบ master sheet</footer>
+ 
+</main>
+ 
+<script>
+const rawData = [
+["2022-06-21",51,90,"อนุชา สันทัน","002859","S2","A"],
+["2022-06-23",62,90,"ดำรงค์เกียรติ","000011","S2","A"],
+["2022-06-23",58,90,"นายสุธิพงษ์ ภู่ทิพย์","002847","S5","A"],
+["2023-02-13",83,90,"นราทร อินทรศิริ","002647","S5","B"],
+["2023-02-13",81,90,"ศิวกร ศุภนาม","002942","S2","B"],
+["2023-02-13",84,90,"วิชาญ เสริมแสง","001183","S2","B"],
+["2023-02-13",80,90,"นิกร ลามะไหย์","002324","S5","B"],
+["2023-02-13",82,90,"นพรัตน์ แน่นอุดร","002755","S2","B"],
+["2023-02-13",75,90,"สุริยา","002594","S5","B"],
+["2023-02-13",83,90,"นายศักดิ์ชัย ใจสุข","000704","S2","B"],
+["2023-02-17",84,90,"นาย สราวุธ แก่นจำปา","002294","S5","B"],
+["2023-02-20",81,90,"พงษ์พัฒน์ สีวะสุทธิ์","002639","S2","A"],
+["2023-02-20",72,90,"ประดิฺษฐ์ แก้วกล้า","002947","S5","A"],
+["2023-02-20",77,90,"วินัย ถาวร","001351","S2","A"],
+["2023-02-20",83,90,"วินัย คำสูรย์","001535","S5","A"],
+["2023-02-20",79,90,"พนม ศุภนาม","000490","S5","A"],
+["2023-02-20",74,90,"วิชญา ช่อเมืองดี","002921","S5","A"],
+["2023-02-20",79,90,"อนุชา สันทัน","002859","S2","A"],
+["2023-02-20",81,90,"ณรงค์ กุลเกษตร","001592","S2","A"],
+["2024-08-19",65,90,"อนุรักษ์ ขุนแก้ว","003003","S2","A"],
+["2024-08-19",60,90,"ชัยกมล แสงกล้า","002993","S5","A"],
+["2024-08-21",65,90,"นาย สิทธิพงษ์ อัมวัน","002932","S2","B"],
+["2025-07-04",26,90,"หห","3445","S5","A"],
+["2025-08-13",69,90,"นาย สิทธิพงษ์ อ้มวัน","002932","S2","B"],
+["2025-08-13",62,90,"นาย ธนารัตน์ อัมวัน","003056","S5","B"],
+["2025-08-13",81,90,"นราทร อินทรศิริ","002647","S5","B"],
+["2025-08-13",81,90,"ระพีพัฒน์ ตั้งตระกูลเจริญ","003038","S2","B"],
+["2025-08-13",80,90,"นิกร ลามะไหย์","002324","S5","B"],
+["2025-08-13",75,90,"สุริยา พรมดอนกลอย","002594","S5","B"],
+["2025-08-13",80,90,"นพรัตน์ แน่นอุดร","002755","S2","B"],
+["2025-08-13",84,90,"ศักดิ์ชัย ใจสุข","000704","S2","B"],
+["2025-08-13",73,90,"สิทธิพงษ์ อัมวัน","002932","S2","B"],
+["2025-08-13",76,90,"นาย ธนารัตน์ อัมวัน","003056","S5","B"],
+["2025-08-19",84,90,"นาย พงษ์พัฒน์ สีวะสุทธิ์","002639","S2","A"],
+["2025-08-19",62,90,"ปฏิกรณ์ ศุภนาม","003019","S5","A"],
+["2025-08-19",74,90,"อนุชา สันทัน","002859","S2","A"],
+["2025-08-19",75,90,"ธราดล พันทะรี","003020","S5","A"],
+["2025-08-19",85,90,"ปฏิกรณ์ ศุภนาม","003019","S5","A"],
+["2025-08-19",78,90,"ณรงค์ กุลเกษตร","001592","S2","A"],
+["2025-08-19",85,90,"พนม ศุภนาม","000490","S5","A"],
+["2025-08-19",86,90,"วินัย คำสูรย์","001535","S5","A"],
+["2022-06-23",69,90,"นฤเบศน์ จีนเง็ก","002823","L-7","B"],
+["2023-02-07",88,90,"PRACHA DATTYAWAT","001244","L-7","A"],
+["2023-02-07",87,90,"สมศรี","001278","L-7","A"],
+["2023-02-07",87,90,"narumon thongiamoon","002010","L-7","A"],
+["2023-02-07",84,90,"prasit krapho","000226","L-7","A"],
+["2023-02-14",81,90,"นางสาว วิชญาดา เชื้อมาก","002686","L-7","B"],
+["2023-02-14",86,90,"สมร ลามะไหย์","002323","L-7","B"],
+["2023-02-14",82,90,"สำอาง สีหาบุญทอง","001864","L-7","B"],
+["2023-02-14",62,90,"สุวิทย์","000076","L-7","B"],
+["2023-02-14",75,90,"พล","000896","L-7","B"],
+["2023-02-24",75,90,"ภาณุเดช โมระดา","002926","L-7","A"],
+["2023-11-03",79,90,"ประชา ดัชถุยาวัตร","001244","L-7","A"],
+["2023-11-03",89,90,"ประชา","001244","L-7","A"],
+["2023-11-03",88,90,"สมศรี ผ่านเสนา","001278","L-7","A"],
+["2023-11-03",87,90,"ประสิทธิ์ กระโพฺธิ์","000226","L-7","A"],
+["2023-11-03",87,90,"ฤทธิ์ติศักดิ์ เสวิสิทธิ์","002975","L-7","A"],
+["2023-11-03",87,90,"นฤมล ทองละมุล","002010","L-7","A"],
+["2023-11-11",75,90,"test","000000","L-7","A"],
+["2023-11-11",79,90,"สำอาง สีหาบุญทอง","001864","L-7","B"],
+["2023-11-11",88,90,"นาย สมร ลามะไหย์","002323","L-7","B"],
+["2023-11-11",75,90,"สุวิทย์ วงค์ผาบุตร","000076","L-7","B"],
+["2023-11-11",71,90,"สิทธิพงศ์ เทียนมี","002985","L-7","B"],
+["2023-11-11",74,90,"นาย พล เขียวศาสตร์","000896","L-7","B"],
+["2024-08-19",65,90,"ศุภนัฐ อาปะมาเถ","003002","L-7","A"],
+["2025-08-14",86,90,"สมร ลามะไหย์","002323","L-7","B"],
+["2025-08-14",80,90,"ธณัฐชัย ศุภนาม","003031","L-7","B"],
+["2025-08-14",75,90,"อดิศักดิ์ หวังสำราญ","002643","L-7","B"],
+["2025-08-14",82,90,"สำอาง สีหาบุญทอง","001864","L-7","B"],
+["2025-08-14",83,90,"สราวุธ แก่นจำปา","002294","L-7","B"],
+["2025-08-14",79,90,"พล เขียวศาสตร์","000896","L-7","B"],
+["2025-08-20",86,90,"นาย ประชา ดัชถุยาวัตร","001244","L-7","A"],
+["2025-08-20",83,90,"อิสสระ","000375","L-7","A"],
+["2025-08-20",83,90,"นาย วรวิช พุ่มสุข","003040","L-7","A"],
+["2025-08-20",87,90,"สมศรี ผ่านเสนา","001278","L-7","A"],
+["2025-08-20",87,90,"ศุภนัฐ อาปะมาเถ","003002","L-7","A"],
+["2025-08-21",86,90,"นฤมล ทองละมุล","002010","L-7","A"],
+["2022-06-23",61,90,"นางสาวจันทร์ทิพย์ เชื้อมาก","002817","L-8","B"],
+["2023-02-08",85,90,"ศิริขวัญ จันทร์แดง","001245","L-3","A"],
+["2023-02-08",79,90,"สมชาย เอมทอง","000746","L-3","A"],
+["2023-02-08",87,90,"พรทิพย์ ภูบุญอบ","002389","L-8","A"],
+["2023-02-08",60,90,"ธัชกฤช อินสมยา","000021","L-3","A"],
+["2023-02-08",73,90,"วรากร วิโรพรหม","002920","L-8","A"],
+["2023-02-08",82,90,"paitoon","001432","L-3","A"],
+["2023-02-13",65,90,"นาย สิทธิพงษ์ อัมวัน","002932","L-8","B"],
+["2023-02-13",53,90,"ณัฏภัทร นันทะวงศ์","002925","L-8","B"],
+["2023-02-13",75,90,"อดิศักดิ์ ทมถา","002540","L-8","B"],
+["2023-02-13",69,90,"นฤเบศน์ จีนเง็ก","002823","L-3","B"],
+["2023-02-13",67,90,"สิทธิพงษ์ อัมวัน","002932","L-8","B"],
+["2023-02-13",72,90,"ณัฏภัทรนันทะวงศ์","002925","L-8","B"],
+["2023-02-13",74,90,"ทรงกลด เผ่าทองงาม","002352","L-3","B"],
+["2023-02-13",83,90,"สิทธิพงษ์ อัมวัน","002932","L-8","B"],
+["2023-02-13",67,90,"อดิศักดิ์ หวังสำราญ","002643","L-3","B"],
+["2023-02-13",86,90,"อดิศักดิ์ หวังสำราญ","002643","L-3","B"],
+["2023-02-13",83,90,"อดิศักดิ์ ทมถา","002540","L-8","B"],
+["2024-08-19",58,90,"วรวุฒิ ศักดิ์ดา","003000","L-8","A"],
+["2024-08-21",51,90,"นรินทร์ โนนทิง","003007","L-3","B"],
+["2025-08-14",76,90,"อดิศักดิ์ ทมถา","002540","L-8","B"],
+["2025-08-14",71,90,"นฤเบศน์ จีนเงึ","002823","L-3","B"]
+];
+ 
+const data = rawData.map(r => ({
+  date: r[0], score: r[1], total: r[2], name: r[3], id: r[4], line: r[5], shift: r[6],
+  pct: Math.round((r[1]/r[2])*1000)/10
+}));
+ 
+const lineOrder = ["S2","S5","L-3","L-7","L-8"];
+const lineColors = { "S2":"#7A1C1C", "S5":"#C97A1B", "L-3":"#4A5560", "L-7":"#2F7A4D", "L-8":"#8A5A44" };
+ 
+let state = { line: "all", shift: "all", search: "", sortKey: "date", sortDir: "desc", threshold: 70 };
+ 
+function filteredData() {
+  return data.filter(d => {
+    if (state.line !== "all" && d.line !== state.line) return false;
+    if (state.shift !== "all" && d.shift !== state.shift) return false;
+    if (state.search) {
+      const s = state.search.toLowerCase();
+      if (!d.name.toLowerCase().includes(s) && !d.id.includes(s)) return false;
+    }
+    return true;
+  });
+}
+ 
+function renderStats() {
+  const fd = filteredData();
+  const total = fd.length;
+  const uniqueIds = new Set(fd.map(d => d.id)).size;
+  const avgPct = total ? Math.round((fd.reduce((a,d) => a+d.pct, 0) / total) * 10) / 10 : 0;
+  const passCount = fd.filter(d => d.pct >= state.threshold).length;
+  const passRate = total ? Math.round((passCount/total) * 1000) / 10 : 0;
+ 
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-card">
+      <div class="label">จำนวนครั้งที่สอบ</div>
+      <div class="value">${total}</div>
+      <div class="sub">${uniqueIds} คน (นับตามรหัสพนักงาน)</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">คะแนนเฉลี่ย</div>
+      <div class="value">${avgPct}%</div>
+      <div class="sub">จากคะแนนเต็ม 90</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">อัตราผ่านเกณฑ์</div>
+      <div class="value">${passRate}%</div>
+      <div class="sub">${passCount} จาก ${total} ครั้ง</div>
+    </div>
+    <div class="stat-card threshold-card">
+      <div class="label">เกณฑ์ผ่าน: <strong id="thresholdVal">${state.threshold}%</strong></div>
+      <input type="range" id="thresholdSlider" min="40" max="90" step="1" value="${state.threshold}">
+    </div>
+  `;
+  document.getElementById('thresholdSlider').addEventListener('input', e => {
+    state.threshold = parseInt(e.target.value, 10);
+    document.getElementById('thresholdVal').textContent = state.threshold + '%';
+    renderAll(true);
+  });
+}
+ 
+function renderChips() {
+  const lines = ["all", ...lineOrder];
+  document.getElementById('lineChips').innerHTML = lines.map(l =>
+    `<button class="chip ${state.line===l?'active':''}" data-line="${l}">${l==='all'?'ทั้งหมด':l}</button>`
+  ).join('');
+  document.getElementById('shiftChips').innerHTML = ["all","A","B"].map(s =>
+    `<button class="chip ${state.shift===s?'active':''}" data-shift="${s}">${s==='all'?'ทั้งหมด':'กะ '+s}</button>`
+  ).join('');
+ 
+  document.querySelectorAll('#lineChips .chip').forEach(btn => {
+    btn.addEventListener('click', () => { state.line = btn.dataset.line; renderAll(); });
+  });
+  document.querySelectorAll('#shiftChips .chip').forEach(btn => {
+    btn.addEventListener('click', () => { state.shift = btn.dataset.shift; renderAll(); });
+  });
+}
+ 
+let lineChartInst, shiftChartInst, histChartInst;
+ 
+function renderCharts() {
+  const fd = filteredData();
+ 
+  const byLine = {};
+  lineOrder.forEach(l => byLine[l] = []);
+  fd.forEach(d => { if (byLine[d.line]) byLine[d.line].push(d.pct); });
+  const lineLabels = lineOrder.filter(l => byLine[l].length);
+  const lineAvgs = lineLabels.map(l => Math.round((byLine[l].reduce((a,b)=>a+b,0)/byLine[l].length)*10)/10);
+ 
+  const byShift = { A: [], B: [] };
+  fd.forEach(d => { if (byShift[d.shift]) byShift[d.shift].push(d.pct); });
+  const shiftLabels = Object.keys(byShift).filter(s => byShift[s].length);
+  const shiftAvgs = shiftLabels.map(s => Math.round((byShift[s].reduce((a,b)=>a+b,0)/byShift[s].length)*10)/10);
+ 
+  const buckets = ["0-49","50-59","60-69","70-79","80-89","90-100"];
+  const bucketCounts = [0,0,0,0,0,0];
+  fd.forEach(d => {
+    if (d.pct < 50) bucketCounts[0]++;
+    else if (d.pct < 60) bucketCounts[1]++;
+    else if (d.pct < 70) bucketCounts[2]++;
+    else if (d.pct < 80) bucketCounts[3]++;
+    else if (d.pct < 90) bucketCounts[4]++;
+    else bucketCounts[5]++;
+  });
+ 
+  if (lineChartInst) lineChartInst.destroy();
+  if (shiftChartInst) shiftChartInst.destroy();
+  if (histChartInst) histChartInst.destroy();
+ 
+  lineChartInst = new Chart(document.getElementById('lineChart'), {
+    type: 'bar',
+    data: { labels: lineLabels, datasets: [{ label: 'ค่าเฉลี่ย %', data: lineAvgs,
+      backgroundColor: lineLabels.map(l => lineColors[l]), borderRadius: 4, maxBarThickness: 40 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.y + '%' } } },
+      scales: { y: { beginAtZero: true, max: 100, grid: { color: '#E7E1D8' } }, x: { grid: { display: false } } } }
+  });
+ 
+  shiftChartInst = new Chart(document.getElementById('shiftChart'), {
+    type: 'bar',
+    data: { labels: shiftLabels.map(s => 'กะ ' + s), datasets: [{ label: 'ค่าเฉลี่ย %', data: shiftAvgs,
+      backgroundColor: ['#7A1C1C', '#4A5560'], borderRadius: 4, maxBarThickness: 60 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.y + '%' } } },
+      scales: { y: { beginAtZero: true, max: 100, grid: { color: '#E7E1D8' } }, x: { grid: { display: false } } } }
+  });
+ 
+  histChartInst = new Chart(document.getElementById('histChart'), {
+    type: 'bar',
+    data: { labels: buckets, datasets: [{ label: 'จำนวนคน', data: bucketCounts,
+      backgroundColor: '#C97A1B', borderRadius: 4, maxBarThickness: 60 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.y + ' คน' } } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#E7E1D8' } }, x: { grid: { display: false } } } }
+  });
+}
+ 
+function renderStrip() {
+  const fd = filteredData();
+  const byLine = {};
+  lineOrder.forEach(l => byLine[l] = []);
+  fd.forEach(d => { if (byLine[d.line]) byLine[d.line].push(d); });
+ 
+  const html = lineOrder.filter(l => byLine[l].length).map(l => {
+    const items = byLine[l];
+    const dots = items.map(d => {
+      const pass = d.pct >= state.threshold;
+      const color = pass ? '#2F7A4D' : '#7A1C1C';
+      return `<div class="strip-dot" title="${d.name} · ${d.pct}%" style="left:${d.pct}%; background:${color};"></div>`;
+    }).join('');
+    return `<div class="strip-row">
+      <div class="strip-line-label">${l}</div>
+      <div class="strip-track">${dots}</div>
+      <div class="strip-count">${items.length}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('stripPlot').innerHTML = html || '<div class="empty-state">ไม่มีข้อมูลตรงตามตัวกรอง</div>';
+}
+ 
+function renderTable() {
+  let fd = filteredData();
+  fd.sort((a,b) => {
+    let va = a[state.sortKey], vb = b[state.sortKey];
+    if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase(); }
+    if (va < vb) return state.sortDir === 'asc' ? -1 : 1;
+    if (va > vb) return state.sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+ 
+  document.getElementById('resultCount').textContent = `แสดง ${fd.length} รายการ`;
+ 
+  if (!fd.length) {
+    document.getElementById('tableBody').innerHTML = `<tr><td colspan="8"><div class="empty-state">ไม่พบข้อมูลที่ตรงกับตัวกรอง</div></td></tr>`;
+    return;
+  }
+ 
+  document.getElementById('tableBody').innerHTML = fd.map(d => {
+    const pass = d.pct >= state.threshold;
+    return `<tr>
+      <td>${d.date}</td>
+      <td>${d.name}</td>
+      <td>${d.id}</td>
+      <td><span class="line-tag">${d.line}</span></td>
+      <td>กะ ${d.shift}</td>
+      <td class="score-cell">${d.score} / ${d.total}</td>
+      <td class="score-cell">${d.pct}%</td>
+      <td><span class="badge ${pass?'pass':'fail'}">${pass?'ผ่าน':'ไม่ผ่าน'}</span></td>
+    </tr>`;
+  }).join('');
+}
+ 
+document.querySelectorAll('th[data-key]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.key;
+    if (state.sortKey === key) {
+      state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      state.sortKey = key;
+      state.sortDir = 'asc';
+    }
+    document.querySelectorAll('th[data-key] .arrow').forEach(a => a.textContent = '');
+    th.querySelector('.arrow').textContent = state.sortDir === 'asc' ? '▲' : '▼';
+    renderTable();
+  });
+});
+ 
+document.getElementById('searchInput').addEventListener('input', e => {
+  state.search = e.target.value;
+  renderAll();
+});
+ 
+function renderAll(skipChips) {
+  if (!skipChips) renderChips();
+  renderStats();
+  renderCharts();
+  renderStrip();
+  renderTable();
+}
+ 
+renderAll();
+</script>
+ 
+</body>
+</html>
+ 
